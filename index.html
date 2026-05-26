@@ -1,0 +1,1643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dynamic CV Builder & Designer</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons for modern look -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    /* Google Fonts */
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500;700&family=Merriweather:ital,wght@0,300;0,400;0,700;1,300&family=Noto+Sans+Myanmar:wght@400;700&display=swap');
+
+    /* Custom CSS variables for theme customization */
+    :root {
+      --primary-color: #1e3a8a; /* Default Blue */
+      --text-color: #1f2937;
+      --heading-font: 'Inter', sans-serif;
+      --body-font: 'Inter', sans-serif;
+    }
+
+    body {
+      background-color: #f3f4f6;
+      font-family: 'Inter', sans-serif;
+      color: #1f2937;
+    }
+
+    /* Print Preview & A4 Formatting Rules */
+    .a4-page {
+      width: 210mm;
+      height: 297mm;
+      min-height: 297mm;
+      background: white;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+      margin: 0 auto;
+      padding: 20mm 18mm;
+      box-sizing: border-box;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Print Stylesheet */
+    @media print {
+      body {
+        background: white !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      /* Hide everything except the CV container */
+      .no-print {
+        display: none !important;
+      }
+
+      .a4-page {
+        width: 210mm !important;
+        height: 297mm !important;
+        margin: 0 auto !important;
+        padding: 20mm 18mm !important;
+        box-shadow: none !important;
+        page-break-after: always;
+        overflow: hidden !important;
+      }
+
+      /* Fix scale issues in some browsers */
+      html, body {
+        width: 210mm;
+        height: 297mm;
+      }
+    }
+
+    /* Helper styles for drag and drop / UI feel */
+    .editable-focus:hover {
+      outline: 2px dashed #3b82f6;
+      outline-offset: 2px;
+      cursor: text;
+    }
+
+    /* Color picker buttons active state */
+    .color-btn.active {
+      transform: scale(1.15);
+      border-color: #000000;
+    }
+
+    /* Layout styles */
+    .font-heading { font-family: var(--heading-font); }
+    .font-body { font-family: var(--body-font); }
+    .text-primary-theme { color: var(--primary-color); }
+    .bg-primary-theme { background-color: var(--primary-color); }
+    .border-primary-theme { border-color: var(--primary-color); }
+
+    /* Custom Responsive scale for the A4 page preview on mobile screens */
+    @media (max-width: 900px) {
+      .preview-scroll-container {
+        overflow-x: auto;
+        display: block;
+        width: 100%;
+      }
+      .a4-page {
+        transform-origin: top center;
+        min-width: 210mm;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-16">
+
+  <!-- Navigation / Header -->
+  <header class="no-print bg-slate-900 text-white py-4 px-4 sticky top-0 z-50 shadow-md">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+      <div class="flex items-center space-x-3">
+        <div class="bg-indigo-600 p-2 rounded-lg text-white">
+          <i class="fa-solid fa-file-invoice fa-xl"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight">CraftCV by Thet Myo Zin<span class="text-xs font-normal text-indigo-400 bg-indigo-950 px-2 py-0.5 rounded ml-2">Interactive Designer</span></h1>
+          <p class="text-xs text-gray-400">Design your customized resume with Myanmar traditional format support</p>
+        </div>
+      </div>
+      
+      <!-- Quick Actions -->
+      <div class="flex flex-wrap items-center justify-center gap-2">
+        <button id="loadMyanmarDemoBtn" onclick="loadMyanmarDemoData()" class="px-3 py-2 bg-emerald-700 hover:bg-emerald-600 rounded text-xs font-medium transition flex items-center gap-1.5 border border-emerald-600 shadow-sm text-white">
+          <i class="fa-solid fa-address-card text-emerald-200 animate-pulse"></i> Load Myanmar CV Demo
+        </button>
+        <button id="loadDemoBtn" onclick="loadDemoData()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 rounded text-xs font-medium transition flex items-center gap-1.5 border border-slate-700">
+          <i class="fa-solid fa-rotate-left text-amber-400"></i> Load Tech Demo
+        </button>
+        <button id="resetBtn" onclick="clearData()" class="px-3 py-2 bg-slate-800 hover:bg-red-900/40 hover:text-red-300 rounded text-xs font-medium transition flex items-center gap-1.5 border border-slate-700">
+          <i class="fa-solid fa-trash-can text-red-500"></i> Clear All
+        </button>
+        <button id="printBtn" onclick="window.print()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded text-xs font-bold shadow-lg shadow-indigo-600/30 transition flex items-center gap-1.5">
+          <i class="fa-solid fa-print"></i> Print to A4 PDF
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-[1500px] mx-auto px-2 sm:px-4 py-4 md:py-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    
+    <!-- LEFT COLUMN: Customizer Controls (no-print) -->
+    <section class="no-print lg:col-span-5 space-y-6">
+      
+      <!-- Control Hub Panel -->
+      <div class="bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden">
+        <div class="bg-slate-50 px-5 py-4 border-b border-slate-200 flex justify-between items-center">
+          <h2 class="font-bold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-sliders text-indigo-600"></i> Visual Customizer
+          </h2>
+          <span class="text-xs font-semibold text-slate-500 bg-slate-200 px-2 py-0.5 rounded-full">Realtime Control</span>
+        </div>
+        
+        <div class="p-4 sm:p-5 space-y-6">
+          <!-- Templates Selection -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">1. Choose Layout Style</label>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button onclick="changeLayout('modern')" id="tpl-modern" class="layout-btn p-2 border-2 border-indigo-600 bg-indigo-50/50 rounded-lg text-center flex flex-col items-center gap-1.5 transition">
+                <i class="fa-solid fa-columns text-md text-indigo-600"></i>
+                <span class="text-[11px] font-semibold">Modern Split</span>
+              </button>
+              <button onclick="changeLayout('classic')" id="tpl-classic" class="layout-btn p-2 border-2 border-slate-200 hover:border-slate-300 rounded-lg text-center flex flex-col items-center gap-1.5 transition">
+                <i class="fa-solid fa-align-justify text-md text-slate-500"></i>
+                <span class="text-[11px] font-semibold">Elegant Full</span>
+              </button>
+              <button onclick="changeLayout('minimalist')" id="tpl-minimalist" class="layout-btn p-2 border-2 border-slate-200 hover:border-slate-300 rounded-lg text-center flex flex-col items-center gap-1.5 transition">
+                <i class="fa-solid fa-square-minus text-md text-slate-500"></i>
+                <span class="text-[11px] font-semibold">Clean Minimal</span>
+              </button>
+              <button onclick="changeLayout('traditional')" id="tpl-traditional" class="layout-btn p-2 border-2 border-slate-200 hover:border-slate-300 rounded-lg text-center flex flex-col items-center gap-1.5 transition">
+                <i class="fa-solid fa-table-list text-md text-slate-500"></i>
+                <span class="text-[11px] font-bold text-slate-800">Traditional</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Color Customizer -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">2. Color Palette</label>
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <button onclick="changeColor('#1e3a8a', this)" class="color-btn active w-8 h-8 rounded-full border-2 border-white shadow-md cursor-pointer transition flex items-center justify-center text-white" style="background-color: #1e3a8a;"><i class="fa-solid fa-check text-xs"></i></button>
+              <button onclick="changeColor('#0f766e', this)" class="color-btn w-8 h-8 rounded-full border-2 border-white shadow-md cursor-pointer transition flex items-center justify-center text-white" style="background-color: #0f766e;"></button>
+              <button onclick="changeColor('#dc2626', this)" class="color-btn w-8 h-8 rounded-full border-2 border-white shadow-md cursor-pointer transition flex items-center justify-center text-white" style="background-color: #dc2626;"></button>
+              <button onclick="changeColor('#7c3aed', this)" class="color-btn w-8 h-8 rounded-full border-2 border-white shadow-md cursor-pointer transition flex items-center justify-center text-white" style="background-color: #7c3aed;"></button>
+              <button onclick="changeColor('#0f172a', this)" class="color-btn w-8 h-8 rounded-full border-2 border-white shadow-md cursor-pointer transition flex items-center justify-center text-white" style="background-color: #0f172a;"></button>
+              <button onclick="changeColor('#15803d', this)" class="color-btn w-8 h-8 rounded-full border-2 border-white shadow-md cursor-pointer transition flex items-center justify-center text-white" style="background-color: #15803d;"></button>
+              <!-- Custom color picker input -->
+              <div class="relative w-8 h-8 rounded-full border shadow-md flex items-center justify-center bg-gray-100 overflow-hidden">
+                <i class="fa-solid fa-palette text-xs text-slate-500"></i>
+                <input type="color" oninput="changeColor(this.value, this)" class="absolute inset-0 opacity-0 cursor-pointer">
+              </div>
+            </div>
+          </div>
+
+          <!-- Font Customizer -->
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Header Font</label>
+              <select onchange="changeFont('header', this.value)" class="w-full text-xs border border-slate-300 rounded px-2 py-1.5 bg-white text-slate-700">
+                <option value="'Inter', sans-serif">Inter (Sans)</option>
+                <option value="'Playfair Display', serif">Playfair (Elegant)</option>
+                <option value="'Merriweather', serif">Merriweather (Serif)</option>
+                <option value="'Noto Sans Myanmar', sans-serif">Noto Sans Myanmar</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Body Font</label>
+              <select onchange="changeFont('body', this.value)" class="w-full text-xs border border-slate-300 rounded px-2 py-1.5 bg-white text-slate-700">
+                <option value="'Inter', sans-serif">Inter (Sans)</option>
+                <option value="'Merriweather', serif">Merriweather (Serif)</option>
+                <option value="'Noto Sans Myanmar', sans-serif">Noto Sans Myanmar</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Section Manager toggles -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">3. Toggle Sections</label>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              <label class="flex items-center gap-2 p-2 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 cursor-pointer text-xs font-medium">
+                <input type="checkbox" checked id="toggle-sec-summary" onchange="toggleSection('sec-summary', this.checked)" class="rounded text-indigo-600 focus:ring-indigo-500">
+                Profile Summary
+              </label>
+              <label class="flex items-center gap-2 p-2 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 cursor-pointer text-xs font-medium">
+                <input type="checkbox" checked id="toggle-sec-experience" onchange="toggleSection('sec-experience', this.checked)" class="rounded text-indigo-600 focus:ring-indigo-500">
+                Experience
+              </label>
+              <label class="flex items-center gap-2 p-2 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 cursor-pointer text-xs font-medium">
+                <input type="checkbox" checked id="toggle-sec-education" onchange="toggleSection('sec-education', this.checked)" class="rounded text-indigo-600 focus:ring-indigo-500">
+                Education
+              </label>
+              <label class="flex items-center gap-2 p-2 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 cursor-pointer text-xs font-medium">
+                <input type="checkbox" checked id="toggle-sec-skills" onchange="toggleSection('sec-skills', this.checked)" class="rounded text-indigo-600 focus:ring-indigo-500">
+                Skills
+              </label>
+              <label class="flex items-center gap-2 p-2 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 cursor-pointer text-xs font-medium">
+                <input type="checkbox" checked id="toggle-sec-projects" onchange="toggleSection('sec-projects', this.checked)" class="rounded text-indigo-600 focus:ring-indigo-500">
+                Projects
+              </label>
+              <label class="flex items-center gap-2 p-2 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 cursor-pointer text-xs font-medium">
+                <input type="checkbox" checked id="toggle-sec-languages" onchange="toggleSection('sec-languages', this.checked)" class="rounded text-indigo-600 focus:ring-indigo-500">
+                Languages
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Editor Fields Form -->
+      <div class="bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden">
+        <div class="bg-slate-50 px-5 py-4 border-b border-slate-200">
+          <h2 class="font-bold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-pen-to-square text-indigo-600"></i> Content Data Form
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">Type details here to instantly sync to the template</p>
+        </div>
+        
+        <div class="p-4 sm:p-5 space-y-5 max-h-[60vh] overflow-y-auto">
+          <!-- Profile Pic & Contact info -->
+          <div class="space-y-3">
+            <h3 class="text-xs font-bold text-indigo-600 uppercase border-b pb-1">Personal & Contact Info</h3>
+            
+            <div class="flex items-center gap-4">
+              <div class="w-16 h-16 rounded-full border border-slate-300 bg-slate-100 flex items-center justify-center relative overflow-hidden group shrink-0">
+                <img id="avatarPreview" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80" alt="Avatar" class="w-full h-full object-cover">
+                <label class="absolute inset-0 bg-black/60 text-white text-[10px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition cursor-pointer font-bold text-center">
+                  Upload<br>Photo
+                  <input type="file" accept="image/*" onchange="handleImageUpload(event)" class="hidden">
+                </label>
+              </div>
+              <div class="flex-1">
+                <label class="block text-xs font-medium text-slate-600 mb-0.5">Full Name</label>
+                <input type="text" id="form-fullname" oninput="syncField('fullname', this.value)" class="w-full border border-slate-300 rounded px-2.5 py-1 text-sm">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-0.5">Job Title / Qualification</label>
+                <input type="text" id="form-jobtitle" oninput="syncField('jobtitle', this.value)" class="w-full border border-slate-300 rounded px-2.5 py-1 text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-0.5">Email</label>
+                <input type="email" id="form-email" oninput="syncField('email', this.value)" class="w-full border border-slate-300 rounded px-2.5 py-1 text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-0.5">Phone</label>
+                <input type="text" id="form-phone" oninput="syncField('phone', this.value)" class="w-full border border-slate-300 rounded px-2.5 py-1 text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-0.5">Location / Address</label>
+                <input type="text" id="form-location" oninput="syncField('location', this.value)" class="w-full border border-slate-300 rounded px-2.5 py-1 text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-0.5">LinkedIn / Social</label>
+                <input type="text" id="form-linkedin" oninput="syncField('linkedin', this.value)" class="w-full border border-slate-300 rounded px-2.5 py-1 text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-0.5">Portfolio / Website</label>
+                <input type="text" id="form-website" oninput="syncField('website', this.value)" class="w-full border border-slate-300 rounded px-2.5 py-1 text-sm">
+              </div>
+            </div>
+          </div>
+
+          <!-- TRADITIONAL CV CUSTOM FIELDS -->
+          <div class="space-y-3 bg-slate-50 p-3 rounded-lg border border-slate-200">
+            <h3 class="text-xs font-bold text-slate-600 uppercase border-b pb-1 flex items-center gap-1.5">
+              <i class="fa-solid fa-id-card"></i> Traditional Myanmar CV Fields
+            </h3>
+            
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-0.5">Father's Name</label>
+                <input type="text" id="form-fatherName" oninput="syncField('fatherName', this.value)" class="w-full border border-slate-300 bg-white rounded px-2 py-1 text-xs">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-0.5">NRC No.</label>
+                <input type="text" id="form-nrc" oninput="syncField('nrc', this.value)" class="w-full border border-slate-300 bg-white rounded px-2 py-1 text-xs">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-0.5">Date of Birth</label>
+                <input type="text" id="form-dob" oninput="syncField('dob', this.value)" class="w-full border border-slate-300 bg-white rounded px-2 py-1 text-xs">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-0.5">Blood Group</label>
+                <input type="text" id="form-bloodGroup" oninput="syncField('bloodGroup', this.value)" class="w-full border border-slate-300 bg-white rounded px-2 py-1 text-xs">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-0.5">Height</label>
+                <input type="text" id="form-height" oninput="syncField('height', this.value)" class="w-full border border-slate-300 bg-white rounded px-2 py-1 text-xs">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-0.5">Weight</label>
+                <input type="text" id="form-weight" oninput="syncField('weight', this.value)" class="w-full border border-slate-300 bg-white rounded px-2 py-1 text-xs">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-0.5">Sex / Gender</label>
+                <input type="text" id="form-sex" oninput="syncField('sex', this.value)" class="w-full border border-slate-300 bg-white rounded px-2 py-1 text-xs">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-0.5">Nationality</label>
+                <input type="text" id="form-nationality" oninput="syncField('nationality', this.value)" class="w-full border border-slate-300 bg-white rounded px-2 py-1 text-xs">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-0.5">Race</label>
+                <input type="text" id="form-race" oninput="syncField('race', this.value)" class="w-full border border-slate-300 bg-white rounded px-2 py-1 text-xs">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-0.5">Religion</label>
+                <input type="text" id="form-religion" oninput="syncField('religion', this.value)" class="w-full border border-slate-300 bg-white rounded px-2 py-1 text-xs">
+              </div>
+              <div class="col-span-2">
+                <label class="block text-xs font-medium text-slate-600 mb-0.5">Marital Status</label>
+                <input type="text" id="form-maritalStatus" oninput="syncField('maritalStatus', this.value)" class="w-full border border-slate-300 bg-white rounded px-2 py-1 text-xs">
+              </div>
+            </div>
+          </div>
+
+          <!-- Professional Summary -->
+          <div class="space-y-2">
+            <h3 class="text-xs font-bold text-slate-400 uppercase border-b pb-1">Professional Summary / Profile</h3>
+            <textarea id="form-summary" oninput="syncField('summary', this.value)" rows="3" class="w-full border border-slate-300 rounded px-2.5 py-1 text-sm resize-y"></textarea>
+          </div>
+
+          <!-- Experience Items Manager -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center border-b pb-1">
+              <h3 class="text-xs font-bold text-slate-400 uppercase">Work Experience</h3>
+              <button type="button" onclick="addExperienceItem()" class="text-indigo-600 hover:text-indigo-800 text-xs font-bold flex items-center gap-1">
+                <i class="fa-solid fa-plus"></i> Add Experience
+              </button>
+            </div>
+            <div id="form-experience-container" class="space-y-3">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+
+          <!-- Education Items Manager -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center border-b pb-1">
+              <h3 class="text-xs font-bold text-slate-400 uppercase">Education</h3>
+              <button type="button" onclick="addEducationItem()" class="text-indigo-600 hover:text-indigo-800 text-xs font-bold flex items-center gap-1">
+                <i class="fa-solid fa-plus"></i> Add Education
+              </button>
+            </div>
+            <div id="form-education-container" class="space-y-3">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+
+          <!-- Projects Items Manager -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center border-b pb-1">
+              <h3 class="text-xs font-bold text-slate-400 uppercase">Key Projects</h3>
+              <button type="button" onclick="addProjectItem()" class="text-indigo-600 hover:text-indigo-800 text-xs font-bold flex items-center gap-1">
+                <i class="fa-solid fa-plus"></i> Add Project
+              </button>
+            </div>
+            <div id="form-projects-container" class="space-y-3">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+
+          <!-- Skills Manager -->
+          <div class="space-y-2">
+            <h3 class="text-xs font-bold text-slate-400 uppercase border-b pb-1">Skills / Qualifications</h3>
+            <textarea id="form-skills" oninput="syncSkills(this.value)" rows="2" class="w-full border border-slate-300 rounded px-2.5 py-1 text-sm resize-y" placeholder="e.g. Computer Basic, English Speaking"></textarea>
+          </div>
+
+          <!-- Languages Manager -->
+          <div class="space-y-2">
+            <h3 class="text-xs font-bold text-slate-400 uppercase border-b pb-1">Languages (Comma-separated)</h3>
+            <textarea id="form-languages" oninput="syncLanguages(this.value)" rows="1.5" class="w-full border border-slate-300 rounded px-2.5 py-1 text-sm resize-y"></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: Interactive A4 Page (Printable Area) -->
+    <section class="lg:col-span-7 flex flex-col items-center w-full">
+      
+      <!-- Live Indicator Header -->
+      <div class="no-print w-full max-w-[210mm] mb-3 flex flex-col sm:flex-row justify-between items-center px-2 gap-2">
+        <span class="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          A4 Print Preview (WYSIWYG View)
+        </span>
+        <span class="text-[11px] text-slate-400"><i class="fa-solid fa-circle-info"></i> Direct inline typing on the page is fully supported!</span>
+      </div>
+
+      <!-- Outer Print Frame -->
+      <div class="preview-scroll-container w-full max-w-[210mm]">
+        <div class="bg-white rounded-lg shadow-xl border border-slate-300 w-full overflow-hidden">
+          <!-- Target CV Paper -->
+          <div id="cv-paper" class="a4-page font-body modern-layout">
+            
+            <!-- ================= TRADITIONAL MYANMAR LAYOUT ================= -->
+            <div id="traditional-view" class="h-full hidden flex flex-col justify-between text-slate-900 relative">
+              <div>
+                <!-- Centered Document Header -->
+                <div class="text-center mb-8 relative">
+                  <h1 class="text-xl font-bold tracking-widest uppercase border-b border-black pb-1 inline-block font-heading">
+                    CURRICULUM VITAE
+                  </h1>
+                  
+                  <!-- Passport Style Photo (Absolute Top-Right) -->
+                  <div class="absolute right-0 top-0 w-28 h-36 border border-slate-400 shadow-sm bg-slate-100 overflow-hidden">
+                    <img id="cv-avatar-traditional" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80" alt="Avatar" class="w-full h-full object-cover">
+                  </div>
+                </div>
+
+                <!-- Main Official Attribute Table Layout -->
+                <div class="grid grid-cols-12 gap-y-3.5 text-xs text-slate-900 font-medium pt-4 pr-32">
+                  
+                  <!-- Name -->
+                  <div class="col-span-4 font-bold text-slate-700">Name</div>
+                  <div class="col-span-1 text-center font-bold">:</div>
+                  <div id="cv-fullname-traditional" contenteditable="true" onblur="updateFromEditable('fullname', this)" class="col-span-7 editable-focus font-semibold text-slate-950">Ma Zin Zin</div>
+                  
+                  <!-- Father's Name -->
+                  <div class="col-span-4 font-bold text-slate-700">Father's Name</div>
+                  <div class="col-span-1 text-center font-bold">:</div>
+                  <div id="cv-fatherName-traditional" contenteditable="true" onblur="updateFromEditable('fatherName', this)" class="col-span-7 editable-focus">U Kyaw Tint</div>
+
+                  <!-- NRC No. -->
+                  <div class="col-span-4 font-bold text-slate-700">NRC No.</div>
+                  <div class="col-span-1 text-center font-bold">:</div>
+                  <div id="cv-nrc-traditional" contenteditable="true" onblur="updateFromEditable('nrc', this)" class="col-span-7 editable-focus">12/LaMaNa(N)154393</div>
+
+                  <!-- Date of Birth -->
+                  <div class="col-span-4 font-bold text-slate-700">Date of Birth</div>
+                  <div class="col-span-1 text-center font-bold">:</div>
+                  <div id="cv-dob-traditional" contenteditable="true" onblur="updateFromEditable('dob', this)" class="col-span-7 editable-focus">10.10.1995</div>
+
+                  <!-- Blood Group -->
+                  <div class="col-span-4 font-bold text-slate-700">Blood Group</div>
+                  <div class="col-span-1 text-center font-bold">:</div>
+                  <div id="cv-bloodGroup-traditional" contenteditable="true" onblur="updateFromEditable('bloodGroup', this)" class="col-span-7 editable-focus">"A"</div>
+
+                  <!-- Height -->
+                  <div class="col-span-4 font-bold text-slate-700">Height</div>
+                  <div class="col-span-1 text-center font-bold">:</div>
+                  <div id="cv-height-traditional" contenteditable="true" onblur="updateFromEditable('height', this)" class="col-span-7 editable-focus">5' 3"</div>
+
+                  <!-- Weight -->
+                  <div class="col-span-4 font-bold text-slate-700">Weight</div>
+                  <div class="col-span-1 text-center font-bold">:</div>
+                  <div id="cv-weight-traditional" contenteditable="true" onblur="updateFromEditable('weight', this)" class="col-span-7 editable-focus">110 lb</div>
+
+                  <!-- Sex -->
+                  <div class="col-span-4 font-bold text-slate-700">Sex</div>
+                  <div class="col-span-1 text-center font-bold">:</div>
+                  <div id="cv-sex-traditional" contenteditable="true" onblur="updateFromEditable('sex', this)" class="col-span-7 editable-focus">Female</div>
+
+                  <!-- Nationality -->
+                  <div class="col-span-4 font-bold text-slate-700">Nationality</div>
+                  <div class="col-span-1 text-center font-bold">:</div>
+                  <div id="cv-nationality-traditional" contenteditable="true" onblur="updateFromEditable('nationality', this)" class="col-span-7 editable-focus">Myanmar</div>
+
+                  <!-- Race -->
+                  <div class="col-span-4 font-bold text-slate-700">Race</div>
+                  <div class="col-span-1 text-center font-bold">:</div>
+                  <div id="cv-race-traditional" contenteditable="true" onblur="updateFromEditable('race', this)" class="col-span-7 editable-focus">Bamar</div>
+
+                  <!-- Religion -->
+                  <div class="col-span-4 font-bold text-slate-700">Religion</div>
+                  <div class="col-span-1 text-center font-bold">:</div>
+                  <div id="cv-religion-traditional" contenteditable="true" onblur="updateFromEditable('religion', this)" class="col-span-7 editable-focus">Buddhist</div>
+
+                  <!-- Marital Status -->
+                  <div class="col-span-4 font-bold text-slate-700">Marital Status</div>
+                  <div class="col-span-1 text-center font-bold">:</div>
+                  <div id="cv-maritalStatus-traditional" contenteditable="true" onblur="updateFromEditable('maritalStatus', this)" class="col-span-7 editable-focus">Single</div>
+                </div>
+
+                <!-- Extended details wrapping for traditional styles (Align elements) -->
+                <div class="grid grid-cols-12 gap-y-3.5 text-xs text-slate-900 font-medium mt-3.5">
+                  <!-- Education Qualification -->
+                  <div id="sec-education-traditional" class="contents">
+                    <div class="col-span-4 font-bold text-slate-700">Education Qualification</div>
+                    <div class="col-span-1 text-center font-bold">:</div>
+                    <div id="cv-education-traditional" class="col-span-7 space-y-1">
+                      <!-- Dynamically Loaded -->
+                    </div>
+                  </div>
+
+                  <!-- Other Qualifications / Skills -->
+                  <div id="sec-skills-traditional" class="contents">
+                    <div class="col-span-4 font-bold text-slate-700">Other Qualification</div>
+                    <div class="col-span-1 text-center font-bold">:</div>
+                    <div id="cv-skills-traditional" class="col-span-7 space-y-0.5">
+                      <!-- Loaded Dynamically -->
+                    </div>
+                  </div>
+
+                  <!-- Working Experience -->
+                  <div id="sec-experience-traditional" class="contents">
+                    <div class="col-span-4 font-bold text-slate-700">Working Experience</div>
+                    <div class="col-span-1 text-center font-bold">:</div>
+                    <div id="cv-experience-traditional" class="col-span-7 space-y-1">
+                      <!-- Loaded Dynamically -->
+                    </div>
+                  </div>
+
+                  <!-- Address -->
+                  <div class="col-span-4 font-bold text-slate-700">Address</div>
+                  <div class="col-span-1 text-center font-bold">:</div>
+                  <div id="cv-location-traditional" contenteditable="true" onblur="updateFromEditable('location', this)" class="col-span-7 editable-focus">No.(102), 7 Ward, Myo Zegone Street, Hlaing Township, Yangon.</div>
+
+                  <!-- Contact Phone -->
+                  <div class="col-span-4 font-bold text-slate-700">Contact Phone No.</div>
+                  <div class="col-span-1 text-center font-bold">:</div>
+                  <div id="cv-phone-traditional" contenteditable="true" onblur="updateFromEditable('phone', this)" class="col-span-7 editable-focus font-bold text-slate-950">09-440912910</div>
+                </div>
+
+              </div>
+            </div>
+
+            <!-- ================= MODERN SPLIT LAYOUT ================= -->
+            <div id="modern-view" class="h-full grid grid-cols-12 gap-8">
+              <!-- Left Side-Bar Modern Layout -->
+              <div class="col-span-4 border-r border-slate-100 pr-5 flex flex-col justify-between h-full">
+                <div class="space-y-6">
+                  <!-- User Headshot Picture Frame -->
+                  <div class="flex flex-col items-center text-center">
+                    <div class="w-28 h-28 rounded-full border-4 border-white shadow bg-slate-100 overflow-hidden relative">
+                      <img id="cv-avatar-modern" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80" alt="Avatar" class="w-full h-full object-cover">
+                    </div>
+                  </div>
+
+                  <!-- Contact Grid Modern -->
+                  <div class="space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-widest text-primary-theme font-heading border-b-2 border-primary-theme pb-1">Contact</h4>
+                    <ul class="text-xs space-y-2.5 text-slate-600">
+                      <li class="flex items-start gap-2">
+                        <span class="w-4 text-center text-primary-theme"><i class="fa-solid fa-phone"></i></span>
+                        <span id="cv-phone-modern" contenteditable="true" onblur="updateFromEditable('phone', this)" class="editable-focus break-all">+1 (555) 019-2834</span>
+                      </li>
+                      <li class="flex items-start gap-2">
+                        <span class="w-4 text-center text-primary-theme"><i class="fa-solid fa-envelope"></i></span>
+                        <span id="cv-email-modern" contenteditable="true" onblur="updateFromEditable('email', this)" class="editable-focus break-all">alex.rivera@example.com</span>
+                      </li>
+                      <li class="flex items-start gap-2">
+                        <span class="w-4 text-center text-primary-theme"><i class="fa-solid fa-location-dot"></i></span>
+                        <span id="cv-location-modern" contenteditable="true" onblur="updateFromEditable('location', this)" class="editable-focus">San Francisco, CA</span>
+                      </li>
+                      <li class="flex items-start gap-2">
+                        <span class="w-4 text-center text-primary-theme"><i class="fa-brands fa-linkedin"></i></span>
+                        <span id="cv-linkedin-modern" contenteditable="true" onblur="updateFromEditable('linkedin', this)" class="editable-focus break-all">linkedin.com/in/alex-rivera</span>
+                      </li>
+                      <li class="flex items-start gap-2">
+                        <span class="w-4 text-center text-primary-theme"><i class="fa-solid fa-globe"></i></span>
+                        <span id="cv-website-modern" contenteditable="true" onblur="updateFromEditable('website', this)" class="editable-focus break-all">alexrivera.dev</span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <!-- Skills Modern -->
+                  <div id="sec-skills-modern" class="space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-widest text-primary-theme font-heading border-b-2 border-primary-theme pb-1">Skills</h4>
+                    <div id="cv-skills-modern" class="flex flex-wrap gap-1.5">
+                      <!-- Loaded dynamically -->
+                    </div>
+                  </div>
+
+                  <!-- Languages Modern -->
+                  <div id="sec-languages-modern" class="space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-widest text-primary-theme font-heading border-b-2 border-primary-theme pb-1">Languages</h4>
+                    <ul id="cv-languages-modern" class="text-xs space-y-1 text-slate-600 list-disc list-inside">
+                      <!-- Dynamic -->
+                    </ul>
+                  </div>
+                </div>
+
+                <!-- Bottom Footer Accent -->
+                <div class="text-[10px] text-slate-400 italic">
+                  <!-- Generated via CraftCV -->
+                </div>
+              </div>
+
+              <!-- Right Main Modern Layout -->
+              <div class="col-span-8 space-y-5 flex flex-col justify-between h-full">
+                <div class="space-y-5">
+                  <!-- Name & Title Modern -->
+                  <div class="border-b pb-4">
+                    <h1 id="cv-fullname-modern" contenteditable="true" onblur="updateFromEditable('fullname', this)" class="text-3xl font-extrabold tracking-tight text-slate-900 font-heading editable-focus">Alex Rivera</h1>
+                    <p id="cv-jobtitle-modern" contenteditable="true" onblur="updateFromEditable('jobtitle', this)" class="text-base font-semibold text-primary-theme uppercase tracking-wider mt-1 editable-focus">Lead Frontend Engineer</p>
+                  </div>
+
+                  <!-- Summary Modern -->
+                  <div id="sec-summary-modern" class="space-y-1.5">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-primary-theme font-heading flex items-center gap-1.5">
+                      <i class="fa-solid fa-user-tie text-xs"></i> Profile Summary
+                    </h4>
+                    <p id="cv-summary-modern" contenteditable="true" onblur="updateFromEditable('summary', this)" class="text-xs leading-relaxed text-slate-600 editable-focus">
+                      Passionate Frontend Architect with over 7 years of crafting premium web experiences. Dedicated to pixel-perfect performance, responsive design, and intuitive system architectures. Team builder, mentor, and technology innovator.
+                    </p>
+                  </div>
+
+                  <!-- Work Experience Modern -->
+                  <div id="sec-experience-modern" class="space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-primary-theme font-heading flex items-center gap-1.5 border-b pb-1">
+                      <i class="fa-solid fa-briefcase text-xs"></i> Work Experience
+                    </h4>
+                    <div id="cv-experience-modern" class="space-y-3">
+                      <!-- Loaded dynamically -->
+                    </div>
+                  </div>
+
+                  <!-- Education Modern -->
+                  <div id="sec-education-modern" class="space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-primary-theme font-heading flex items-center gap-1.5 border-b pb-1">
+                      <i class="fa-solid fa-graduation-cap text-xs"></i> Education
+                    </h4>
+                    <div id="cv-education-modern" class="space-y-2">
+                      <!-- Loaded dynamically -->
+                    </div>
+                  </div>
+
+                  <!-- Projects Modern -->
+                  <div id="sec-projects-modern" class="space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-primary-theme font-heading flex items-center gap-1.5 border-b pb-1">
+                      <i class="fa-solid fa-diagram-project text-xs"></i> Key Projects
+                    </h4>
+                    <div id="cv-projects-modern" class="space-y-2.5">
+                      <!-- Loaded dynamically -->
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ================= CLASSIC ELEGANT LAYOUT ================= -->
+            <div id="classic-view" class="h-full hidden flex flex-col justify-between">
+              <div class="space-y-4">
+                <!-- Top Header Block: Elegant centered -->
+                <div class="text-center border-b pb-4 flex items-center justify-between gap-6">
+                  <!-- Details -->
+                  <div class="text-left space-y-1">
+                    <h1 id="cv-fullname-classic" contenteditable="true" onblur="updateFromEditable('fullname', this)" class="text-4xl font-extrabold tracking-tight text-slate-900 font-heading editable-focus">Alex Rivera</h1>
+                    <p id="cv-jobtitle-classic" contenteditable="true" onblur="updateFromEditable('jobtitle', this)" class="text-md font-semibold text-primary-theme uppercase tracking-widest editable-focus">Lead Frontend Engineer</p>
+                    
+                    <!-- Contact Pill list -->
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 mt-2">
+                      <span class="flex items-center gap-1"><i class="fa-solid fa-phone text-primary-theme"></i> <span id="cv-phone-classic" contenteditable="true" onblur="updateFromEditable('phone', this)" class="editable-focus">+1 (555) 019-2834</span></span>
+                      <span class="text-slate-300">|</span>
+                      <span class="flex items-center gap-1"><i class="fa-solid fa-envelope text-primary-theme"></i> <span id="cv-email-classic" contenteditable="true" onblur="updateFromEditable('email', this)" class="editable-focus">alex.rivera@example.com</span></span>
+                      <span class="text-slate-300">|</span>
+                      <span class="flex items-center gap-1"><i class="fa-solid fa-location-dot text-primary-theme"></i> <span id="cv-location-classic" contenteditable="true" onblur="updateFromEditable('location', this)" class="editable-focus">San Francisco, CA</span></span>
+                      <span class="text-slate-300">|</span>
+                      <span class="flex items-center gap-1"><i class="fa-brands fa-linkedin text-primary-theme"></i> <span id="cv-linkedin-classic" contenteditable="true" onblur="updateFromEditable('linkedin', this)" class="editable-focus">linkedin.com/in/alex-rivera</span></span>
+                    </div>
+                  </div>
+
+                  <!-- Large Profile Photo -->
+                  <div class="w-24 h-24 rounded border shadow-sm bg-slate-50 overflow-hidden flex-shrink-0">
+                    <img id="cv-avatar-classic" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80" alt="Avatar" class="w-full h-full object-cover">
+                  </div>
+                </div>
+
+                <!-- Two column body split for balance -->
+                <div class="grid grid-cols-12 gap-6">
+                  <!-- Left Main Content Column -->
+                  <div class="col-span-8 space-y-4">
+                    <!-- Summary -->
+                    <div id="sec-summary-classic" class="space-y-1">
+                      <h3 class="text-xs font-bold uppercase tracking-wider text-primary-theme font-heading border-b pb-0.5">Professional Statement</h3>
+                      <p id="cv-summary-classic" contenteditable="true" onblur="updateFromEditable('summary', this)" class="text-xs leading-relaxed text-slate-600 editable-focus">
+                        Passionate Frontend Architect with over 7 years of crafting premium web experiences. Dedicated to pixel-perfect performance, responsive design, and intuitive system architectures. Team builder, mentor, and technology innovator.
+                      </p>
+                    </div>
+
+                    <!-- Experience -->
+                    <div id="sec-experience-classic" class="space-y-2">
+                      <h3 class="text-xs font-bold uppercase tracking-wider text-primary-theme font-heading border-b pb-0.5">Professional Experience</h3>
+                      <div id="cv-experience-classic" class="space-y-3">
+                        <!-- Dynamic -->
+                      </div>
+                    </div>
+
+                    <!-- Projects -->
+                    <div id="sec-projects-classic" class="space-y-2">
+                      <h3 class="text-xs font-bold uppercase tracking-wider text-primary-theme font-heading border-b pb-0.5">Selected Projects</h3>
+                      <div id="cv-projects-classic" class="space-y-2.5">
+                        <!-- Dynamic -->
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Right Side Meta Column -->
+                  <div class="col-span-4 space-y-4">
+                    <!-- Education -->
+                    <div id="sec-education-classic" class="space-y-2">
+                      <h3 class="text-xs font-bold uppercase tracking-wider text-primary-theme font-heading border-b pb-0.5">Education</h3>
+                      <div id="cv-education-classic" class="space-y-2.5">
+                        <!-- Dynamic -->
+                      </div>
+                    </div>
+
+                    <!-- Skills Section -->
+                    <div id="sec-skills-classic" class="space-y-2">
+                      <h3 class="text-xs font-bold uppercase tracking-wider text-primary-theme font-heading border-b pb-0.5">Core Expertise</h3>
+                      <div id="cv-skills-classic" class="flex flex-wrap gap-1">
+                        <!-- Dynamic -->
+                      </div>
+                    </div>
+
+                    <!-- Languages -->
+                    <div id="sec-languages-classic" class="space-y-2">
+                      <h3 class="text-xs font-bold uppercase tracking-wider text-primary-theme font-heading border-b pb-0.5">Languages</h3>
+                      <ul id="cv-languages-classic" class="text-xs space-y-1 text-slate-600 list-none">
+                        <!-- Dynamic -->
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Footer Centered -->
+              <div class="text-center text-[10px] text-slate-400 border-t pt-2">
+                <!--Alex Rivera • Lead Frontend Engineer • San Francisco, CA -->
+              </div>
+            </div>
+
+
+            <!-- ================= MINIMALIST CLEAN LAYOUT ================= -->
+            <div id="minimalist-view" class="h-full hidden flex flex-col justify-between">
+              <div class="space-y-4">
+                <!-- Top Heading minimalist -->
+                <div class="flex justify-between items-start border-b pb-3">
+                  <div>
+                    <h1 id="cv-fullname-minimalist" contenteditable="true" onblur="updateFromEditable('fullname', this)" class="text-3xl font-extrabold tracking-tight text-slate-800 font-heading editable-focus">Alex Rivera</h1>
+                    <p id="cv-jobtitle-minimalist" contenteditable="true" onblur="updateFromEditable('jobtitle', this)" class="text-sm font-semibold tracking-wide text-indigo-600 mt-0.5 editable-focus">Lead Frontend Engineer</p>
+                  </div>
+                  <!-- Mini text-based contacts -->
+                  <div class="text-right text-[10px] text-slate-500 space-y-0.5">
+                    <div id="cv-phone-minimalist" class="editable-focus">+1 (555) 019-2834</div>
+                    <div id="cv-email-minimalist" class="editable-focus">alex.rivera@example.com</div>
+                    <div id="cv-location-minimalist" class="editable-focus">San Francisco, CA</div>
+                    <div id="cv-linkedin-minimalist" class="editable-focus text-slate-700 font-medium">linkedin.com/in/alex-rivera</div>
+                  </div>
+                </div>
+
+                <!-- Content stack block -->
+                <div class="space-y-4 text-xs">
+                  
+                  <!-- Summary -->
+                  <div id="sec-summary-minimalist" class="grid grid-cols-12 gap-4">
+                    <div class="col-span-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">About Me</div>
+                    <div id="cv-summary-minimalist" contenteditable="true" onblur="updateFromEditable('summary', this)" class="col-span-9 text-slate-600 leading-relaxed editable-focus">
+                      Passionate Frontend Architect with over 7 years of crafting premium web experiences. Dedicated to pixel-perfect performance, responsive design, and intuitive system architectures.
+                    </div>
+                  </div>
+
+                  <!-- Experience -->
+                  <div id="sec-experience-minimalist" class="grid grid-cols-12 gap-4">
+                    <div class="col-span-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">Experience</div>
+                    <div class="col-span-9 space-y-3" id="cv-experience-minimalist">
+                      <!-- Dynamic -->
+                    </div>
+                  </div>
+
+                  <!-- Education -->
+                  <div id="sec-education-minimalist" class="grid grid-cols-12 gap-4">
+                    <div class="col-span-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">Education</div>
+                    <div class="col-span-9 space-y-2" id="cv-education-minimalist">
+                      <!-- Dynamic -->
+                    </div>
+                  </div>
+
+                  <!-- Projects -->
+                  <div id="sec-projects-minimalist" class="grid grid-cols-12 gap-4">
+                    <div class="col-span-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">Projects</div>
+                    <div class="col-span-9 space-y-2" id="cv-projects-minimalist">
+                      <!-- Dynamic -->
+                    </div>
+                  </div>
+
+                  <!-- Skills -->
+                  <div id="sec-skills-minimalist" class="grid grid-cols-12 gap-4">
+                    <div class="col-span-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">Skills</div>
+                    <div class="col-span-9 flex flex-wrap gap-1" id="cv-skills-minimalist">
+                      <!-- Dynamic -->
+                    </div>
+                  </div>
+
+                  <!-- Languages -->
+                  <div id="sec-languages-minimalist" class="grid grid-cols-12 gap-4">
+                    <div class="col-span-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">Languages</div>
+                    <div class="col-span-9 text-slate-600" id="cv-languages-minimalist">
+                      <!-- Dynamic -->
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- JS Code logic to handle instant interactivity -->
+  <script>
+    // Expanded State with traditional fields matching the uploaded style
+    let state = {
+      template: 'modern', // 'modern', 'classic', 'minimalist', 'traditional'
+      primaryColor: '#1e3a8a',
+      fullname: "Alex Rivera",
+      jobtitle: "Lead Frontend Engineer",
+      email: "alex.rivera@example.com",
+      phone: "+1 (555) 019-2834",
+      location: "San Francisco, CA",
+      linkedin: "linkedin.com/in/alex-rivera",
+      website: "alexrivera.dev",
+      
+      // Myanmar specific standard Traditional fields
+      fatherName: "U Kyaw Tint",
+      nrc: "12/LaMaNa(N)154393",
+      dob: "10.10.1995",
+      bloodGroup: '"A"',
+      height: '5\' 3"',
+      weight: '110 lb',
+      sex: 'Female',
+      nationality: 'Myanmar',
+      race: 'Bamar',
+      religion: 'Buddhist',
+      maritalStatus: 'Single',
+
+      summary: "Passionate Frontend Architect with over 7 years of experience crafting high-performance, accessible, and premium visual web experiences.",
+      skills: ["React", "TypeScript", "Tailwind CSS", "Next.js", "Node.js"],
+      languages: ["English (Fluent)", "Spanish (Conversational)"],
+      experience: [
+        {
+          id: "exp-1",
+          role: "Senior Frontend Engineer",
+          company: "TechNexus Corp",
+          duration: "2023 - Present",
+          description: "Spearheaded design system architecture migration saving over 200+ developer hours monthly."
+        },
+        {
+          id: "exp-2",
+          role: "UI Developer",
+          company: "InnoSoft Lab Studio",
+          duration: "2020 - 2023",
+          description: "Developed and maintained 15+ custom client application portals with pixel-perfect responsive design standards."
+        }
+      ],
+      education: [
+        {
+          id: "edu-1",
+          degree: "B.S. in Computer Science",
+          school: "Stanford University",
+          duration: "2016 - 2020"
+        }
+      ],
+      projects: [
+        {
+          id: "proj-1",
+          title: "SaaS Analytics Dashboard Blueprint",
+          tech: "React, Tremor, Tailwind",
+          description: "Fully interactive drag-and-drop metrics engine with dark-mode support."
+        }
+      ],
+      photoUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80"
+    };
+
+    // Keep track of section toggle states
+    const sectionToggles = {
+      'sec-summary': true,
+      'sec-experience': true,
+      'sec-education': true,
+      'sec-skills': true,
+      'sec-projects': true,
+      'sec-languages': true
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      // Default initial layout
+      renderAll();
+    });
+
+    // Populate all text nodes & forms
+    function renderAll() {
+      // Form fields sync
+      document.getElementById('form-fullname').value = state.fullname;
+      document.getElementById('form-jobtitle').value = state.jobtitle;
+      document.getElementById('form-email').value = state.email;
+      document.getElementById('form-phone').value = state.phone;
+      document.getElementById('form-location').value = state.location;
+      document.getElementById('form-linkedin').value = state.linkedin || '';
+      document.getElementById('form-website').value = state.website || '';
+      document.getElementById('form-summary').value = state.summary;
+      document.getElementById('form-skills').value = state.skills.join(', ');
+      document.getElementById('form-languages').value = state.languages.join(', ');
+
+      // Traditional standard form fields
+      document.getElementById('form-fatherName').value = state.fatherName || '';
+      document.getElementById('form-nrc').value = state.nrc || '';
+      document.getElementById('form-dob').value = state.dob || '';
+      document.getElementById('form-bloodGroup').value = state.bloodGroup || '';
+      document.getElementById('form-height').value = state.height || '';
+      document.getElementById('form-weight').value = state.weight || '';
+      document.getElementById('form-sex').value = state.sex || '';
+      document.getElementById('form-nationality').value = state.nationality || '';
+      document.getElementById('form-race').value = state.race || '';
+      document.getElementById('form-religion').value = state.religion || '';
+      document.getElementById('form-maritalStatus').value = state.maritalStatus || '';
+
+      // Render variations
+      const layoutVariants = ['modern', 'classic', 'minimalist', 'traditional'];
+      
+      layoutVariants.forEach(v => {
+        safeSetText(`cv-fullname-${v}`, state.fullname);
+        safeSetText(`cv-jobtitle-${v}`, state.jobtitle);
+        safeSetText(`cv-phone-${v}`, state.phone);
+        safeSetText(`cv-email-${v}`, state.email);
+        safeSetText(`cv-location-${v}`, state.location);
+        
+        // Split templates specific
+        if (v !== 'minimalist' && v !== 'traditional') {
+          safeSetText(`cv-linkedin-${v}`, state.linkedin);
+          safeSetText(`cv-website-${v}`, state.website);
+        } else if (v === 'minimalist') {
+          const liEl = document.getElementById('cv-linkedin-minimalist');
+          if (liEl) liEl.innerText = state.linkedin;
+        }
+
+        // Summary
+        const sumEl = document.getElementById(`cv-summary-${v}`);
+        if (sumEl) sumEl.innerText = state.summary;
+
+        // Traditional specific values
+        if (v === 'traditional') {
+          safeSetText('cv-fatherName-traditional', state.fatherName);
+          safeSetText('cv-nrc-traditional', state.nrc);
+          safeSetText('cv-dob-traditional', state.dob);
+          safeSetText('cv-bloodGroup-traditional', state.bloodGroup);
+          safeSetText('cv-height-traditional', state.height);
+          safeSetText('cv-weight-traditional', state.weight);
+          safeSetText('cv-sex-traditional', state.sex);
+          safeSetText('cv-nationality-traditional', state.nationality);
+          safeSetText('cv-race-traditional', state.race);
+          safeSetText('cv-religion-traditional', state.religion);
+          safeSetText('cv-maritalStatus-traditional', state.maritalStatus);
+        }
+
+        // Avatar Preview Set
+        const imgEl = document.getElementById(`cv-avatar-${v}`);
+        if (imgEl) imgEl.src = state.photoUrl;
+      });
+
+      // Update avatar previews
+      document.getElementById('avatarPreview').src = state.photoUrl;
+
+      // Render Dynamic Lists
+      renderExperienceLists();
+      renderEducationLists();
+      renderProjectsLists();
+      renderSkillsLists();
+      renderLanguagesLists();
+
+      // Enforce current toggle state elements
+      for (const [secId, isVisible] of Object.entries(sectionToggles)) {
+        toggleSection(secId, isVisible, false);
+      }
+    }
+
+    function safeSetText(id, val) {
+      const el = document.getElementById(id);
+      if (el) el.innerText = val || '';
+    }
+
+    // Handle template swapping
+    function changeLayout(layoutName) {
+      state.template = layoutName;
+      
+      // Update customizer active state indicator
+      document.querySelectorAll('.layout-btn').forEach(btn => {
+        btn.classList.remove('border-indigo-600', 'bg-indigo-50/50');
+        btn.classList.add('border-slate-200');
+        btn.querySelector('i').classList.remove('text-indigo-600');
+        btn.querySelector('i').classList.add('text-slate-500');
+      });
+
+      const activeBtn = document.getElementById(`tpl-${layoutName}`);
+      activeBtn.classList.remove('border-slate-200');
+      activeBtn.classList.add('border-indigo-600', 'bg-indigo-50/50');
+      activeBtn.querySelector('i').classList.remove('text-slate-500');
+      activeBtn.querySelector('i').classList.add('text-indigo-600');
+
+      // Hide all layouts
+      const layouts = ['modern-view', 'classic-view', 'minimalist-view', 'traditional-view'];
+      layouts.forEach(l => {
+        const el = document.getElementById(l);
+        if (el) el.classList.add('hidden');
+      });
+
+      // Show active layout
+      const activeLayoutEl = document.getElementById(`${layoutName}-view`);
+      if (activeLayoutEl) activeLayoutEl.classList.remove('hidden');
+    }
+
+    function changeColor(hexCode, elementBtn) {
+      state.primaryColor = hexCode;
+      document.documentElement.style.setProperty('--primary-color', hexCode);
+
+      document.querySelectorAll('.color-btn').forEach(btn => {
+        btn.classList.remove('active');
+        btn.innerHTML = '';
+      });
+      if (elementBtn && elementBtn.classList.contains('color-btn')) {
+        elementBtn.classList.add('active');
+        elementBtn.innerHTML = '<i class="fa-solid fa-check text-xs"></i>';
+      }
+    }
+
+    function changeFont(type, fontVal) {
+      if (type === 'header') {
+        document.documentElement.style.setProperty('--heading-font', fontVal);
+      } else if (type === 'body') {
+        document.documentElement.style.setProperty('--body-font', fontVal);
+      }
+    }
+
+    function toggleSection(sectionPrefix, isVisible, updateStateObj = true) {
+      if (updateStateObj) {
+        sectionToggles[sectionPrefix] = isVisible;
+        const checkbox = document.getElementById(`toggle-${sectionPrefix}`);
+        if (checkbox) checkbox.checked = isVisible;
+      }
+
+      const suffixes = ['modern', 'classic', 'minimalist', 'traditional'];
+      suffixes.forEach(suffix => {
+        const element = document.getElementById(`${sectionPrefix}-${suffix}`);
+        if (element) {
+          element.style.display = isVisible ? '' : 'none';
+        }
+      });
+    }
+
+    function handleImageUpload(event) {
+      const file = event.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          state.photoUrl = e.target.result;
+          renderAll();
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    function syncField(fieldId, value) {
+      state[fieldId] = value;
+      const suffixes = ['modern', 'classic', 'minimalist', 'traditional'];
+      suffixes.forEach(v => {
+        safeSetText(`cv-${fieldId}-${v}`, value);
+      });
+    }
+
+    function updateFromEditable(fieldId, element) {
+      const text = element.innerText;
+      state[fieldId] = text;
+      const formInput = document.getElementById(`form-${fieldId}`);
+      if (formInput) formInput.value = text;
+      
+      const suffixes = ['modern', 'classic', 'minimalist', 'traditional'];
+      suffixes.forEach(v => {
+        if (`cv-${fieldId}-${v}` !== element.id) {
+          safeSetText(`cv-${fieldId}-${v}`, text);
+        }
+      });
+    }
+
+    // Render lists helper logic
+    function renderExperienceLists() {
+      const formContainer = document.getElementById('form-experience-container');
+      formContainer.innerHTML = '';
+
+      const expModern = document.getElementById('cv-experience-modern');
+      const expClassic = document.getElementById('cv-experience-classic');
+      const expMinimalist = document.getElementById('cv-experience-minimalist');
+      const expTraditional = document.getElementById('cv-experience-traditional');
+
+      expModern.innerHTML = '';
+      expClassic.innerHTML = '';
+      expMinimalist.innerHTML = '';
+      expTraditional.innerHTML = '';
+
+      state.experience.forEach((item) => {
+        // Form field row
+        const card = document.createElement('div');
+        card.className = "bg-slate-50 p-3 rounded border border-slate-200 relative space-y-2 text-xs";
+        card.innerHTML = `
+          <button type="button" onclick="removeExperienceItem('${item.id}')" class="absolute top-2 right-2 text-red-500 hover:text-red-700">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-medium text-slate-500">Role/Title</label>
+              <input type="text" value="${item.role}" oninput="updateExperienceItem('${item.id}', 'role', this.value)" class="w-full border rounded px-1.5 py-0.5">
+            </div>
+            <div>
+              <label class="block text-[10px] font-medium text-slate-500">Company</label>
+              <input type="text" value="${item.company}" oninput="updateExperienceItem('${item.id}', 'company', this.value)" class="w-full border rounded px-1.5 py-0.5">
+            </div>
+          </div>
+          <div class="grid grid-cols-1 gap-1">
+            <label class="block text-[10px] font-medium text-slate-500">Duration / Description</label>
+            <input type="text" value="${item.duration}" oninput="updateExperienceItem('${item.id}', 'duration', this.value)" class="w-full border rounded px-1.5 py-0.5 mb-1" placeholder="e.g. 2021 - Present">
+            <textarea rows="1.5" oninput="updateExperienceItem('${item.id}', 'description', this.value)" class="w-full border rounded px-1.5 py-0.5">${item.description}</textarea>
+          </div>
+        `;
+        formContainer.appendChild(card);
+
+        // Modern Template
+        const modDiv = document.createElement('div');
+        modDiv.className = "space-y-0.5 text-xs";
+        modDiv.innerHTML = `
+          <div class="flex justify-between items-baseline">
+            <span class="text-[12px] font-bold text-slate-800">${item.role}</span>
+            <span class="text-[10px] text-slate-500 shrink-0">${item.duration}</span>
+          </div>
+          <div class="text-[11px] font-semibold text-primary-theme">${item.company}</div>
+          <p class="text-slate-600 leading-relaxed">${item.description}</p>
+        `;
+        expModern.appendChild(modDiv);
+
+        // Classic Template
+        const classicDiv = document.createElement('div');
+        classicDiv.className = "space-y-0.5 text-xs";
+        classicDiv.innerHTML = `
+          <div class="flex justify-between items-baseline">
+            <div>
+              <span class="text-[12px] font-bold text-slate-800">${item.role}</span>
+              <span class="text-slate-400 px-1">|</span>
+              <span class="text-[11px] font-semibold text-primary-theme">${item.company}</span>
+            </div>
+            <span class="text-[10px] font-medium text-slate-500 shrink-0">${item.duration}</span>
+          </div>
+          <p class="text-slate-600 leading-relaxed">${item.description}</p>
+        `;
+        expClassic.appendChild(classicDiv);
+
+        // Minimalist Template
+        const minDiv = document.createElement('div');
+        minDiv.className = "space-y-0.5 text-xs";
+        minDiv.innerHTML = `
+          <div class="flex justify-between items-baseline">
+            <div>
+              <strong class="text-slate-800">${item.role}</strong> at <span class="font-medium text-slate-700">${item.company}</span>
+            </div>
+            <span class="text-[10px] text-slate-500 shrink-0">${item.duration}</span>
+          </div>
+          <p class="text-slate-600 leading-normal">${item.description}</p>
+        `;
+        expMinimalist.appendChild(minDiv);
+
+        // Traditional Myanmar Style Format (Simple clean aligned text lines matching image sample)
+        const tradDiv = document.createElement('div');
+        tradDiv.className = "text-xs text-slate-900 mb-2";
+        tradDiv.innerHTML = `
+          <div class="font-bold text-slate-950">${item.role} (${item.company})</div>
+          <div class="text-[11px] text-slate-600 italic">${item.duration}</div>
+          <div class="text-slate-700 mt-0.5">${item.description}</div>
+        `;
+        expTraditional.appendChild(tradDiv);
+      });
+    }
+
+    function addExperienceItem() {
+      state.experience.push({
+        id: "exp-" + Date.now(),
+        role: "New Role",
+        company: "Company Name",
+        duration: "Start - End Date",
+        description: "List responsibilities and outcomes."
+      });
+      renderAll();
+    }
+
+    function removeExperienceItem(id) {
+      state.experience = state.experience.filter(item => item.id !== id);
+      renderAll();
+    }
+
+    function updateExperienceItem(id, field, value) {
+      const idx = state.experience.findIndex(item => item.id === id);
+      if (idx !== -1) {
+        state.experience[idx][field] = value;
+        renderExperienceLists();
+      }
+    }
+
+    // Education Management
+    function renderEducationLists() {
+      const formContainer = document.getElementById('form-education-container');
+      formContainer.innerHTML = '';
+
+      const eduModern = document.getElementById('cv-education-modern');
+      const eduClassic = document.getElementById('cv-education-classic');
+      const eduMinimalist = document.getElementById('cv-education-minimalist');
+      const eduTraditional = document.getElementById('cv-education-traditional');
+
+      eduModern.innerHTML = '';
+      eduClassic.innerHTML = '';
+      eduMinimalist.innerHTML = '';
+      eduTraditional.innerHTML = '';
+
+      state.education.forEach((item) => {
+        const card = document.createElement('div');
+        card.className = "bg-slate-50 p-3 rounded border border-slate-200 relative space-y-1 text-xs";
+        card.innerHTML = `
+          <button type="button" onclick="removeEducationItem('${item.id}')" class="absolute top-2 right-2 text-red-500 hover:text-red-700">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" value="${item.degree}" oninput="updateEducationItem('${item.id}', 'degree', this.value)" class="border rounded px-1.5 py-0.5" placeholder="Degree">
+            <input type="text" value="${item.school}" oninput="updateEducationItem('${item.id}', 'school', this.value)" class="border rounded px-1.5 py-0.5" placeholder="University">
+          </div>
+          <input type="text" value="${item.duration}" oninput="updateEducationItem('${item.id}', 'duration', this.value)" class="w-full border rounded px-1.5 py-0.5" placeholder="Duration">
+        `;
+        formContainer.appendChild(card);
+
+        // Modern
+        const mod = document.createElement('div');
+        mod.className = "text-xs";
+        mod.innerHTML = `<div class="flex justify-between font-bold"><span>${item.degree}</span><span class="text-slate-500 font-normal">${item.duration}</span></div><div>${item.school}</div>`;
+        eduModern.appendChild(mod);
+
+        // Classic
+        const cls = document.createElement('div');
+        cls.className = "text-xs";
+        cls.innerHTML = `<div class="flex justify-between"><span><strong>${item.degree}</strong> — ${item.school}</span><span class="text-slate-500">${item.duration}</span></div>`;
+        eduClassic.appendChild(cls);
+
+        // Minimalist
+        const min = document.createElement('div');
+        min.className = "text-xs";
+        min.innerHTML = `<div class="flex justify-between"><span><strong>${item.degree}</strong>, ${item.school}</span><span class="text-slate-500">${item.duration}</span></div>`;
+        eduMinimalist.appendChild(min);
+
+        // Traditional (Shows as qualification string like: B.Sc(Hons) Physics, M.Sc Physics)
+        const trad = document.createElement('div');
+        trad.className = "text-xs text-slate-900";
+        trad.innerHTML = `<span class="font-semibold text-slate-950">${item.degree}</span> (${item.school}, ${item.duration})`;
+        eduTraditional.appendChild(trad);
+      });
+    }
+
+    function addEducationItem() {
+      state.education.push({
+        id: "edu-" + Date.now(),
+        degree: "B.Sc (Hons) Physics",
+        school: "Yangon University",
+        duration: "2018"
+      });
+      renderAll();
+    }
+
+    function removeEducationItem(id) {
+      state.education = state.education.filter(item => item.id !== id);
+      renderAll();
+    }
+
+    function updateEducationItem(id, field, value) {
+      const idx = state.education.findIndex(item => item.id === id);
+      if (idx !== -1) {
+        state.education[idx][field] = value;
+        renderEducationLists();
+      }
+    }
+
+    // Projects Management
+    function renderProjectsLists() {
+      const formContainer = document.getElementById('form-projects-container');
+      formContainer.innerHTML = '';
+
+      const projModern = document.getElementById('cv-projects-modern');
+      const projClassic = document.getElementById('cv-projects-classic');
+      const projMinimalist = document.getElementById('cv-projects-minimalist');
+
+      projModern.innerHTML = '';
+      projClassic.innerHTML = '';
+      projMinimalist.innerHTML = '';
+
+      state.projects.forEach((item) => {
+        const card = document.createElement('div');
+        card.className = "bg-slate-50 p-3 rounded border border-slate-200 relative space-y-2 text-xs";
+        card.innerHTML = `
+          <button type="button" onclick="removeProjectItem('${item.id}')" class="absolute top-2 right-2 text-red-500 hover:text-red-700">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" value="${item.title}" oninput="updateProjectItem('${item.id}', 'title', this.value)" class="border rounded px-1.5 py-0.5" placeholder="Project Name">
+            <input type="text" value="${item.tech}" oninput="updateProjectItem('${item.id}', 'tech', this.value)" class="border rounded px-1.5 py-0.5" placeholder="Tech Stack">
+          </div>
+          <input type="text" value="${item.description}" oninput="updateProjectItem('${item.id}', 'description', this.value)" class="w-full border rounded px-1.5 py-0.5" placeholder="Short description">
+        `;
+        formContainer.appendChild(card);
+
+        // Modern
+        const m = document.createElement('div');
+        m.className = "text-xs";
+        m.innerHTML = `<div class="flex justify-between font-bold"><span>${item.title}</span><span class="text-primary-theme italic text-[11px] font-normal">${item.tech}</span></div><p class="text-slate-600">${item.description}</p>`;
+        projModern.appendChild(m);
+
+        // Classic
+        const c = document.createElement('div');
+        c.className = "text-xs";
+        c.innerHTML = `<div><strong>${item.title}</strong> <span class="text-slate-400">— (${item.tech})</span></div><p class="text-slate-600">${item.description}</p>`;
+        projClassic.appendChild(c);
+
+        // Minimalist
+        const mn = document.createElement('div');
+        mn.className = "text-xs";
+        mn.innerHTML = `<div><strong>${item.title}</strong> <span class="text-slate-500">(${item.tech})</span></div><p class="text-slate-600">${item.description}</p>`;
+        projMinimalist.appendChild(mn);
+      });
+    }
+
+    function addProjectItem() {
+      state.projects.push({
+        id: "proj-" + Date.now(),
+        title: "Product Launch System",
+        tech: "Svelte, AWS",
+        description: "Implemented standard checkout pipelines serving consumers."
+      });
+      renderAll();
+    }
+
+    function removeProjectItem(id) {
+      state.projects = state.projects.filter(item => item.id !== id);
+      renderAll();
+    }
+
+    function updateProjectItem(id, field, value) {
+      const idx = state.projects.findIndex(item => item.id === id);
+      if (idx !== -1) {
+        state.projects[idx][field] = value;
+        renderProjectsLists();
+      }
+    }
+
+    // Skills & Other Qualifications comma sync
+    function syncSkills(rawString) {
+      state.skills = rawString.split(',').map(s => s.trim()).filter(s => s.length > 0);
+      renderSkillsLists();
+    }
+
+    function renderSkillsLists() {
+      const skillsModern = document.getElementById('cv-skills-modern');
+      const skillsClassic = document.getElementById('cv-skills-classic');
+      const skillsMinimalist = document.getElementById('cv-skills-minimalist');
+      const skillsTraditional = document.getElementById('cv-skills-traditional');
+
+      skillsModern.innerHTML = '';
+      skillsClassic.innerHTML = '';
+      skillsMinimalist.innerHTML = '';
+      skillsTraditional.innerHTML = '';
+
+      state.skills.forEach(skill => {
+        // Modern Pill layout
+        const modBadge = document.createElement('span');
+        modBadge.className = 'text-[10px] font-semibold text-white bg-primary-theme px-2 py-0.5 rounded';
+        modBadge.innerText = skill;
+        skillsModern.appendChild(modBadge);
+
+        // Classic Layout badges
+        const classicBadge = document.createElement('span');
+        classicBadge.className = 'text-[10px] font-medium text-slate-700 bg-slate-100 border px-1.5 py-0.5 rounded';
+        classicBadge.innerText = skill;
+        skillsClassic.appendChild(classicBadge);
+
+        // Minimalist
+        const minBadge = document.createElement('span');
+        minBadge.className = 'text-[11px] font-medium text-slate-700 border border-slate-200 px-1.5 py-0.5 rounded';
+        minBadge.innerText = skill;
+        skillsMinimalist.appendChild(minBadge);
+
+        // Traditional List style
+        const tradItem = document.createElement('div');
+        tradItem.className = 'text-xs text-slate-950 font-semibold';
+        tradItem.innerText = `• ${skill}`;
+        skillsTraditional.appendChild(tradItem);
+      });
+    }
+
+    // Languages comma sync
+    function syncLanguages(rawString) {
+      state.languages = rawString.split(',').map(l => l.trim()).filter(l => l.length > 0);
+      renderLanguagesLists();
+    }
+
+    function renderLanguagesLists() {
+      const langModern = document.getElementById('cv-languages-modern');
+      const langClassic = document.getElementById('cv-languages-classic');
+      const langMinimalist = document.getElementById('cv-languages-minimalist');
+
+      langModern.innerHTML = '';
+      langClassic.innerHTML = '';
+      langMinimalist.innerText = '';
+
+      langMinimalist.innerText = state.languages.join(' • ');
+
+      state.languages.forEach(lang => {
+        const modLi = document.createElement('li');
+        modLi.innerText = lang;
+        langModern.appendChild(modLi);
+
+        const classicLi = document.createElement('li');
+        classicLi.className = 'flex items-center gap-1.5 text-xs text-slate-600';
+        classicLi.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-primary-theme"></span> ${lang}`;
+        langClassic.appendChild(classicLi);
+      });
+    }
+
+    // Dynamic Loaded Myanmar Traditional Preset demo matching the uploaded file
+    function loadMyanmarDemoData() {
+      state = {
+        template: 'traditional',
+        primaryColor: '#000000',
+        fullname: "Ma Zin Zin",
+        jobtitle: "Academic Physics Researcher / Technical Specialist",
+        email: "zinnin.ygn@example.com",
+        phone: "09-440912910",
+        location: "No.(102), 7 Ward, Myo Zegone Street, Hlaing Township, Yangon.",
+        linkedin: "linkedin.com/in/zinnin-physics",
+        website: "zinninphysics.github.io",
+        
+        fatherName: "U Kyaw Tint",
+        nrc: "12/LaMaNa(N)154393",
+        dob: "10.10.1995",
+        bloodGroup: '"A"',
+        height: '5\' 3"',
+        weight: '110 lb',
+        sex: 'Female',
+        nationality: 'Myanmar',
+        race: 'Bamar',
+        religion: 'Buddhist',
+        maritalStatus: 'Single',
+
+        summary: "Motivated Academic Scholar and Physics professional with multiple advanced qualifications. Proven capacity working under high-pressure retail and operational setups.",
+        skills: ["Computer Basic", "English Speaking and Listening (Basic)", "Advanced Computational Data Analysis"],
+        languages: ["Myanmar (Native)", "English (Conversational)"],
+        experience: [
+          {
+            id: "exp-demo-1",
+            role: "Cashier",
+            company: "ACLEDA MFI Myanmar Co., Ltd",
+            duration: "Two Years",
+            description: "Managed transactions, reconciled registers, and delivered premium client support daily."
+          }
+        ],
+        education: [
+          {
+            id: "edu-demo-1",
+            degree: "B.Sc (Hons) Physics",
+            school: "Yangon University",
+            duration: "2016"
+          },
+          {
+            id: "edu-demo-2",
+            degree: "M.Sc Physics",
+            school: "Yangon University",
+            duration: "2018"
+          },
+          {
+            id: "edu-demo-3",
+            degree: "M.Res Physics",
+            school: "Yangon University",
+            duration: "2020"
+          }
+        ],
+        projects: [
+          {
+            id: "proj-demo-1",
+            title: "Crystalline Lattice Simulation Project",
+            tech: "MATLAB",
+            description: "Built dynamic models to simulate atomic lattice parameters for molecular analysis."
+          }
+        ],
+        photoUrl: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80"
+      };
+
+      // Set traditional active layout
+      changeLayout('traditional');
+      changeColor('#020617', document.querySelector('.color-btn'));
+      renderAll();
+    }
+
+    // Technology Tech Demo Loader
+    function loadDemoData() {
+      state = {
+        template: 'modern',
+        primaryColor: '#1e3a8a',
+        fullname: "Alex Rivera",
+        jobtitle: "Lead Frontend Engineer",
+        email: "alex.rivera@example.com",
+        phone: "+1 (555) 019-2834",
+        location: "San Francisco, CA",
+        linkedin: "linkedin.com/in/alex-rivera",
+        website: "alexrivera.dev",
+        
+        fatherName: "U Carlos Rivera",
+        nrc: "Foreign National",
+        dob: "12.04.1994",
+        bloodGroup: '"O"',
+        height: '5\' 11"',
+        weight: '165 lb',
+        sex: 'Male',
+        nationality: 'American',
+        race: 'Hispanic',
+        religion: 'Non-religious',
+        maritalStatus: 'Single',
+
+        summary: "Passionate Frontend Architect with over 7 years of crafting premium web experiences. Dedicated to pixel-perfect performance, responsive design, and intuitive system architectures.",
+        skills: ["React", "TypeScript", "Next.js", "Tailwind CSS", "Node.js", "Performance Analytics"],
+        languages: ["English (Native)", "Spanish (Conversational)"],
+        experience: [
+          {
+            id: "exp-1",
+            role: "Senior Frontend Engineer",
+            company: "TechNexus Corp",
+            duration: "2023 - Present",
+            description: "Spearheaded design system architecture migration saving over 200+ developer hours monthly."
+          },
+          {
+            id: "exp-2",
+            role: "UI Developer",
+            company: "InnoSoft Lab Studio",
+            duration: "2020 - 2023",
+            description: "Developed and maintained 15+ custom client application portals with pixel-perfect design system foundations."
+          }
+        ],
+        education: [
+          {
+            id: "edu-1",
+            degree: "B.S. in Computer Science",
+            school: "Stanford University",
+            duration: "2016 - 2020"
+          }
+        ],
+        projects: [
+          {
+            id: "proj-1",
+            title: "SaaS Analytics Dashboard Blueprint",
+            tech: "React, Tremor, Tailwind",
+            description: "Fully interactive drag-and-drop metrics engine. Implemented customizable data tiles, dark-mode styling."
+          }
+        ],
+        photoUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80"
+      };
+      
+      changeLayout('modern');
+      changeColor('#1e3a8a', document.querySelector('.color-btn'));
+      renderAll();
+    }
+
+    // Reset fields clean slate
+    function clearData() {
+      state = {
+        template: state.template,
+        primaryColor: state.primaryColor,
+        fullname: "Your Name",
+        jobtitle: "Job Title / Qualification",
+        email: "email@example.com",
+        phone: "+0 (000) 000-0000",
+        location: "City, State",
+        linkedin: "",
+        website: "",
+        fatherName: "",
+        nrc: "",
+        dob: "",
+        bloodGroup: "",
+        height: "",
+        weight: "",
+        sex: "",
+        nationality: "",
+        race: "",
+        religion: "",
+        maritalStatus: "",
+        summary: "Short professional introduction summary.",
+        skills: ["Skill Name"],
+        languages: ["Language Name"],
+        experience: [],
+        education: [],
+        projects: [],
+        photoUrl: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23f1f5f9'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-size='10' fill='%2394a3b8'>No Image</text></svg>"
+      };
+      renderAll();
+    }
+  </script>
+</body>
+</html>
